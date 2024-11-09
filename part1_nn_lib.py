@@ -103,6 +103,15 @@ class SigmoidLayer(Layer):
         Constructor of the Sigmoid layer.
         """
         self._cache_current = None
+        
+    @staticmethod
+    def _sigmoid(x):
+        return 1 / (1 + np.exp(-x))
+
+    @staticmethod
+    def _sigmoid_grad(x):
+        sig = SigmoidLayer._sigmoid(x)
+        return sig * (1 - sig)
 
     def forward(self, x):
         """ 
@@ -120,7 +129,9 @@ class SigmoidLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        self._cache_current = x
+        return SigmoidLayer._sigmoid(x)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -143,7 +154,8 @@ class SigmoidLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        return grad_z * SigmoidLayer._sigmoid_grad(self._cache_current)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -161,6 +173,14 @@ class ReluLayer(Layer):
         """
         self._cache_current = None
 
+    @staticmethod
+    def _relu(x):
+        return x if x > 0 else 0
+
+    @staticmethod
+    def _relu_grad(x):
+        return 1 if x > 0 else 0
+
     def forward(self, x):
         """ 
         Performs forward pass through the Relu layer.
@@ -177,7 +197,9 @@ class ReluLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        self._cache_current = x
+        return ReluLayer._relu(x)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -200,7 +222,8 @@ class ReluLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        return grad_z * ReluLayer._relu_grad(self._cache_current)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
