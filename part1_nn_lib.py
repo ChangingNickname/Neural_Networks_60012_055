@@ -175,7 +175,7 @@ class ReluLayer(Layer):
 
     @staticmethod
     def _relu(x):
-        return x > 0 * x
+        return (x > 0).astype(float) * x
 
     @staticmethod
     def _relu_grad(x):
@@ -249,7 +249,7 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        self._W = xavier_init((n_out,n_in,))
+        self._W = xavier_init((n_in,n_out,))
         self._b = xavier_init((n_out,))
 
         self._cache_current = None  # Initilised in forward
@@ -329,7 +329,6 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** END OF YOUR CODE **
         #######################################################################
-
 
 class MultiLayerNetwork(object):
     """
@@ -447,7 +446,7 @@ class MultiLayerNetwork(object):
         #######################################################################
         
         for layer in self._layers:
-            layer.update_params()
+            layer.update_params(learning_rate)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -570,14 +569,11 @@ class Trainer(object):
         input_data = input_dataset
         target_data = target_dataset
         batches = input_dataset.shape[0] // self.batch_size
-        print(input_dataset.shape)
-        print(self.batch_size)
-        print(batches)
         for i in range(self.nb_epoch):
             if(self.shuffle_flag):
                 (input_data, target_data) = Trainer.shuffle(input_data, target_data, self._rng)
             input_batches = np.array_split(input_data, batches, axis=0)
-            target_batches = np.array_split(input_data, batches, axis=0)
+            target_batches = np.array_split(target_data, batches, axis=0)
             for j in range(batches):
                 loss = self.eval_loss(input_batches[j],target_batches[j])
                 loss_grad = self.network.backward(self._loss_layer.backward())
@@ -604,7 +600,7 @@ class Trainer(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        
+
         return self._loss_layer(self.network(input_dataset), target_dataset)
 
         #######################################################################
