@@ -226,12 +226,12 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        self._W = None
-        self._b = None
+        self._W = np.array((n_out,n_in,)) # Needs random initilisation
+        self._b = np.array((n_out,))      # Needs random initilisation
 
-        self._cache_current = None
-        self._grad_W_current = None
-        self._grad_b_current = None
+        self._cache_current = None  # Initilised in forward
+        self._grad_W_current = None # Initilised in backward
+        self._grad_b_current = None # Initilised in backward
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -253,7 +253,9 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        self._cache_current = x
+        return np.matmul(x, self._W) + self._b
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -276,7 +278,11 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+    
+        self._grad_W_current = np.matmul(self._cache_current.T, grad_z)
+        self._grad_b_current = grad_z.sum(axis=0) # Equivalent to dot product of column of ones and grad_z
+    
+        return np.matmul(grad_z, self._W.T)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -293,7 +299,9 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        self._W -= learning_rate * self._grad_W_current
+        self._b -= learning_rate * self._grad_b_current
 
         #######################################################################
         #                       ** END OF YOUR CODE **
