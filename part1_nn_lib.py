@@ -2,7 +2,7 @@ import numpy as np
 import pickle
 
 
-def xavier_init(size, gain = 1.0):
+def xavier_init(size, gain = 1.0, rng=np.random.default_rng()):
     """
     Xavier initialization of network weights.
 
@@ -15,7 +15,7 @@ def xavier_init(size, gain = 1.0):
     """
     low = -gain * np.sqrt(6.0 / np.sum(size))
     high = gain * np.sqrt(6.0 / np.sum(size))
-    return np.random.uniform(low=low, high=high, size=size)
+    return rng.uniform(low=low, high=high, size=size)
 
 
 class Layer:
@@ -175,11 +175,11 @@ class ReluLayer(Layer):
 
     @staticmethod
     def _relu(x):
-        return x if x > 0 else 0
+        return x > 0 * x
 
     @staticmethod
     def _relu_grad(x):
-        return 1 if x > 0 else 0
+        return x > 0
 
     def forward(self, x):
         """ 
@@ -484,6 +484,7 @@ class Trainer(object):
         learning_rate,
         loss_fun,
         shuffle_flag,
+        rng=np.random.default_rng(),
     ):
         """
         Constructor of the Trainer.
@@ -508,13 +509,16 @@ class Trainer(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        self._loss_layer = None
+        
+        self._loss_layer = CrossEntropyLossLayer() if loss_fun == "cross_entropy" else MSELossLayer() if loss_fun == "mse" else None
+        self._rng = rng
+        
         #######################################################################
         #                       ** END OF YOUR CODE **
         #######################################################################
 
     @staticmethod
-    def shuffle(input_dataset, target_dataset):
+    def shuffle(input_dataset, target_dataset, rng=np.random.default_rng()):
         """
         Returns shuffled versions of the inputs.
 
@@ -531,7 +535,9 @@ class Trainer(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        indices = rng.permutation(input_dataset.shape[0])
+        return input_dataset[indices], target_dataset[indices]
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -560,7 +566,22 @@ class Trainer(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        input_data = input_dataset
+        target_data = target_dataset
+        batches = input_dataset.shape[0] // self.batch_size
+        print(input_dataset.shape)
+        print(self.batch_size)
+        print(batches)
+        for i in range(self.nb_epoch):
+            if(self.shuffle_flag):
+                (input_data, target_data) = Trainer.shuffle(input_data, target_data, self._rng)
+            input_batches = np.array_split(input_data, batches, axis=0)
+            target_batches = np.array_split(input_data, batches, axis=0)
+            for j in range(batches):
+                loss = self.eval_loss(input_batches[j],target_batches[j])
+                loss_grad = self.network.backward(self._loss_layer.backward())
+                self.network.update_params(self.learning_rate)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -583,7 +604,8 @@ class Trainer(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        return self._loss_layer(self.network(input_dataset), target_dataset)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -655,7 +677,6 @@ class Preprocessor(object):
         #######################################################################
         #                       ** END OF YOUR CODE **
         #######################################################################
-
 
 def example_main():
     input_dim = 4
