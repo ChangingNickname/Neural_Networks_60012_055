@@ -337,6 +337,14 @@ class MultiLayerNetwork(object):
     activation functions.
     """
 
+    @staticmethod
+    def _activation_from_string(string):
+        match(string):
+            case "sigmoid"  : return SigmoidLayer()
+            case "relu"     : return ReluLayer()
+            case "identity" : return None
+            case _          : raise NotImplementedError()
+
     def __init__(self, input_dim, neurons, activations):
         """
         Constructor of the multi layer network.
@@ -344,8 +352,8 @@ class MultiLayerNetwork(object):
         Arguments:
             - input_dim {int} -- Number of features in the input (excluding 
                 the batch dimension).
-            - neurons {list} -- Number of neurons in each linear layer 
-                represented as a list. The length of the list determines the 
+            - neurons {list} -- Number of neurons in each linear layer 
+                represented as a list. The length of the list determines the 
                 number of linear layers.
             - activations {list} -- List of the activation functions to apply 
                 to the output of each linear layer.
@@ -357,7 +365,19 @@ class MultiLayerNetwork(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        self._layers = None
+        
+        self._layers = [LinearLayer(input_dim, neurons[0])]
+        
+        activation = MultiLayerNetwork._activation_from_string(activations[0])
+        if(activation):
+            self._layers.append(activation)
+        
+        for i in range(len(neurons)):
+            self._layers.append(LinearLayer(neurons[i-1],neurons[i]))
+            activation = MultiLayerNetwork._activation_from_string(activations[i])
+            if(activation):
+                self._layers.append(activation)
+        
         #######################################################################
         #                       ** END OF YOUR CODE **
         #######################################################################
@@ -376,7 +396,11 @@ class MultiLayerNetwork(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        return np.zeros((1, self.neurons[-1])) # Replace with your own code
+        
+        values = x
+        for layer in self._layers:
+            values = layer(values)
+        return values
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -400,7 +424,11 @@ class MultiLayerNetwork(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        grad = grad_z
+        for layer in self._layers.__reversed__():
+            grad = layer.backward(grad)
+        return grad
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -417,7 +445,9 @@ class MultiLayerNetwork(object):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        pass
+        
+        for layer in self._layers:
+            layer.update_params()
 
         #######################################################################
         #                       ** END OF YOUR CODE **
