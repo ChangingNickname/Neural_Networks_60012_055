@@ -226,8 +226,8 @@ class LinearLayer(Layer):
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-        self._W = np.array((n_out,n_in,)) # Needs random initilisation
-        self._b = np.array((n_out,))      # Needs random initilisation
+        self._W = xavier_init((n_out,n_in,))
+        self._b = xavier_init((n_out,))
 
         self._cache_current = None  # Initilised in forward
         self._grad_W_current = None # Initilised in backward
