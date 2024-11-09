@@ -372,7 +372,7 @@ class MultiLayerNetwork(object):
         if(activation):
             self._layers.append(activation)
         
-        for i in range(len(neurons)):
+        for i in range(1, len(neurons)):
             self._layers.append(LinearLayer(neurons[i-1],neurons[i]))
             activation = MultiLayerNetwork._activation_from_string(activations[i])
             if(activation):
