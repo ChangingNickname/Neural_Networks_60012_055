@@ -2,6 +2,8 @@ import torch
 import pickle
 import numpy as np
 import pandas as pd
+from sklearn.preprocessing import LabelBinarizer
+from sklearn.preprocessing import StandardScaler
 
 class Regressor():
 
@@ -28,6 +30,7 @@ class Regressor():
         self.input_size = X.shape[1]
         self.output_size = 1
         self.nb_epoch = nb_epoch 
+
         return
 
         #######################################################################
@@ -59,7 +62,33 @@ class Regressor():
 
         # Replace this code with your own
         # Return preprocessed x and y, return None for y if it was None
-        return x, (y if isinstance(y, pd.DataFrame) else None)
+        x = x.fillna(x.mean())
+
+
+        # The code that follows handles categorical data in ocean proximity
+        if 'ocean_proximity' in x.columns:
+            lb = LabelBinarizer()
+            ocean_proximity_encoded = lb.fit_transform(x['ocean_proximity']) if training else lb.transform(x['ocean_proximity'])
+            x = x.drop('ocean_proximity', axis=1)
+            ocean_proximity_df = pd.DataFrame(ocean_proximity_encoded, columns=lb.classes_)
+            x = pd.concat([x, ocean_proximity_df], axis=1)
+
+        numeric_columns = x.select_dtypes(include=[np.number]).columns
+        if training:
+            self.scaler = StandardScaler()
+            x[numeric_columns] = self.scaler.fit_transform(x[numeric_columns])
+        else:
+            x[numeric_columns] = self.scaler.transform(x[numeric_columns])
+
+        if y is not None:
+            y = y.values
+
+        return x.values, y
+
+
+
+
+
 
         #######################################################################
         #                       ** END OF YOUR CODE **
