@@ -303,7 +303,7 @@ class LinearLayer(Layer):
         #######################################################################
     
         self._grad_W_current = np.matmul(self._cache_current.T, grad_z)
-        self._grad_b_current = grad_z.sum(axis=0) # Equivalent to dot product of column of ones and grad_z
+        self._grad_b_current = grad_z.sum(axis=0) # Equivalent to dot product of vector of ones and grad_z
     
         return np.matmul(grad_z, self._W.T)
 
@@ -342,6 +342,7 @@ class MultiLayerNetwork(object):
             case "sigmoid"  : return SigmoidLayer()
             case "relu"     : return ReluLayer()
             case "identity" : return None
+            case Layer()    : return string # If the type is Layer, just pass it through
             case _          : raise NotImplementedError()
 
     def __init__(self, input_dim, neurons, activations):
@@ -535,7 +536,7 @@ class Trainer(object):
         #                       ** START OF YOUR CODE **
         #######################################################################
         
-        indices = rng.permutation(input_dataset.shape[0])
+        indices = rng.permutation(input_dataset.shape[0]) # Randomly orders the indices
         return input_dataset[indices], target_dataset[indices]
 
         #######################################################################
@@ -568,14 +569,15 @@ class Trainer(object):
         
         input_data = input_dataset
         target_data = target_dataset
-        batches = input_dataset.shape[0] // self.batch_size
+        batches = input_dataset.shape[0] // self.batch_size # Last batch might be slightly larger
         for i in range(self.nb_epoch):
             if(self.shuffle_flag):
-                (input_data, target_data) = Trainer.shuffle(input_data, target_data, self._rng)
+                input_data, target_data = Trainer.shuffle(input_data, target_data, self._rng)
             input_batches = np.array_split(input_data, batches, axis=0)
             target_batches = np.array_split(target_data, batches, axis=0)
             for j in range(batches):
-                loss = self.eval_loss(input_batches[j],target_batches[j])
+                # eval_loss computes loss after performing forward pass through the network
+                loss = self.eval_loss(input_batches[j],target_batches[j]) 
                 loss_grad = self.network.backward(self._loss_layer.backward())
                 self.network.update_params(self.learning_rate)
 
@@ -648,6 +650,7 @@ class Preprocessor(object):
         #                       ** START OF YOUR CODE **
         #######################################################################
         
+        # Can't categorical fields
         return (data - self._min) / self._max
 
         #######################################################################
@@ -668,6 +671,7 @@ class Preprocessor(object):
         #                       ** START OF YOUR CODE **
         #######################################################################
         
+        # Floating point errors means this isn't perfect
         return (data * self._max) + self._min
 
         #######################################################################
