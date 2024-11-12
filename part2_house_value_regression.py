@@ -1,4 +1,5 @@
 import torch
+import torch.nn as nn
 import pickle
 import numpy as np
 import pandas as pd
@@ -7,7 +8,7 @@ from sklearn.preprocessing import StandardScaler
 
 class Regressor():
 
-    def __init__(self, x, nb_epoch = 1000):
+    def __init__(self, x, nb_epoch = 1000, learning_rate=0.001, hidden_layers=[64,32]):
         # You can add any input parameters you need
         # Remember to set them with a default value for LabTS tests
         """ 
@@ -18,6 +19,8 @@ class Regressor():
                 (batch_size, input_size), used to compute the size 
                 of the network.
             - nb_epoch {int} -- number of epochs to train the network.
+            - learning_rate {float} -- Learning rate for the optimizer.
+            - hidden_layers {list} -- List defining the size of each hidden layer.
 
         """
 
@@ -30,6 +33,15 @@ class Regressor():
         self.input_size = X.shape[1]
         self.output_size = 1
         self.nb_epoch = nb_epoch 
+        self.learning_rate = learning_rate
+
+        layers = []
+        input_dim = self.input_size
+
+        for hidden_dim in hidden_layers:
+            layers.append(nn.Linear(input_dim, hidden_dim))
+            layers.append(nn.ReLU())
+            input_dim = hidden_dim
 
         return
 
@@ -37,40 +49,30 @@ class Regressor():
         #                       ** END OF YOUR CODE **
         #######################################################################
 
-    def _preprocessor(self, x, y = None, training = False):
+    def _preprocessor(self, x, y=None, training=False):
         """ 
         Preprocess input of the network.
-          
         Arguments:
             - x {pd.DataFrame} -- Raw input array of shape 
                 (batch_size, input_size).
             - y {pd.DataFrame} -- Raw target array of shape (batch_size, 1).
             - training {boolean} -- Boolean indicating if we are training or 
                 testing the model.
-
         Returns:
-            - {torch.tensor} or {numpy.ndarray} -- Preprocessed input array of
-              size (batch_size, input_size). The input_size does not have to be the same as the input_size for x above.
-            - {torch.tensor} or {numpy.ndarray} -- Preprocessed target array of
-              size (batch_size, 1).
-            
+            - {torch.tensor} or {numpy.ndarray} -- Preprocessed input array.
+            - {torch.tensor} or {numpy.ndarray} -- Preprocessed target array.
         """
+        x = x.fillna(x.mean())  # Fill missing values
 
-        #######################################################################
-        #                       ** START OF YOUR CODE **
-        #######################################################################
-
-        # Replace this code with your own
-        # Return preprocessed x and y, return None for y if it was None
-        x = x.fillna(x.mean())
-
-
-        # The code that follows handles categorical data in ocean proximity
+        # Handle categorical data in 'ocean_proximity'
         if 'ocean_proximity' in x.columns:
-            lb = LabelBinarizer()
-            ocean_proximity_encoded = lb.fit_transform(x['ocean_proximity']) if training else lb.transform(x['ocean_proximity'])
+            if training:
+                self.lb = LabelBinarizer()  # Store the fitted LabelBinarizer
+                ocean_proximity_encoded = self.lb.fit_transform(x['ocean_proximity'])
+            else:
+                ocean_proximity_encoded = self.lb.transform(x['ocean_proximity'])
             x = x.drop('ocean_proximity', axis=1)
-            ocean_proximity_df = pd.DataFrame(ocean_proximity_encoded, columns=lb.classes_)
+            ocean_proximity_df = pd.DataFrame(ocean_proximity_encoded, columns=self.lb.classes_)
             x = pd.concat([x, ocean_proximity_df], axis=1)
 
         numeric_columns = x.select_dtypes(include=[np.number]).columns
