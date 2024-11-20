@@ -4,9 +4,10 @@ import pickle
 import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelBinarizer
-from sklearn.preprocessing import StandardScaler
+from sklearn.preprocessing import StandardScaler 
+# TODO: CHECK THAT WE CAN USE STANDARDSCALER FROM SCIKITLEARN
 
-class Regressor():
+class Regressor(nn.Module):
 
     def __init__(self, x, nb_epoch = 1000, learning_rate=0.001, hidden_layers=[64,32]):
         # You can add any input parameters you need
@@ -27,23 +28,28 @@ class Regressor():
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
-
-        # Replace this code with your own
+        super(Regressor, self).__init__()
         X, _ = self._preprocessor(x, training = True)
         self.input_size = X.shape[1]
         self.output_size = 1
         self.nb_epoch = nb_epoch 
         self.learning_rate = learning_rate
 
-        layers = []
+        self.layers = []
         input_dim = self.input_size
 
         for hidden_dim in hidden_layers:
-            layers.append(nn.Linear(input_dim, hidden_dim))
-            layers.append(nn.ReLU())
+            layer = nn.Linear(input_dim, hidden_dim)
+            torch.nn.init.xavier_uniform_(layer.weight)
+            torch.nn.init.zeros_(layer.bias)
+            self.layers.append(layer)
+            self.layers.append(nn.ReLU())
             input_dim = hidden_dim
 
-        return
+        self.layers.append(nn.Linear(input_dim, 1))
+        self.layers.append(nn.ReLU())
+
+        #return
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -95,7 +101,14 @@ class Regressor():
         #######################################################################
         #                       ** END OF YOUR CODE **
         #######################################################################
-
+    
+    
+    def forward(self, input):
+    
+        for layer in self.layers:
+            input = layer(input)
+        return input
+        
         
     def fit(self, x, y):
         """
@@ -114,6 +127,12 @@ class Regressor():
         #######################################################################
         #                       ** START OF YOUR CODE **
         #######################################################################
+
+        optimiser = torch.optim.Adam()
+        for ep in range(self.nb_epoch):
+            
+            
+
 
         X, Y = self._preprocessor(x, y = y, training = True) # Do not forget
         return self
