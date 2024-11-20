@@ -46,7 +46,7 @@ class Regressor(nn.Module):
             self.layers.append(nn.ReLU())
             input_dim = hidden_dim
 
-        self.layers.append(nn.Linear(input_dim, 1))
+        self.layers.append(nn.Linear(input_dim, self.output_size))
         self.layers.append(nn.ReLU())
 
         #return
@@ -128,13 +128,19 @@ class Regressor(nn.Module):
         #                       ** START OF YOUR CODE **
         #######################################################################
 
-        optimiser = torch.optim.Adam()
-        for ep in range(self.nb_epoch):
-            
-            
-
-
         X, Y = self._preprocessor(x, y = y, training = True) # Do not forget
+
+        self.optimiser = torch.optim.Adam(self.params, self.learning_rate)
+        self.loss_function = nn.CrossEntropyLoss()
+        self.train()
+        for ep in range(self.nb_epoch):
+            preds = self(x)
+            loss = self.loss_function(preds, y)
+            self.optimiser.zero_grad()
+            loss.backward()
+            self.optimiser.step()
+            
+
         return self
 
         #######################################################################
@@ -155,16 +161,8 @@ class Regressor(nn.Module):
 
         """
 
-        #######################################################################
-        #                       ** START OF YOUR CODE **
-        #######################################################################
-
         X, _ = self._preprocessor(x, training = False) # Do not forget
-        pass
-
-        #######################################################################
-        #                       ** END OF YOUR CODE **
-        #######################################################################
+        return self(x)
 
     def score(self, x, y):
         """
@@ -185,6 +183,7 @@ class Regressor(nn.Module):
         #######################################################################
 
         X, Y = self._preprocessor(x, y = y, training = False) # Do not forget
+        
         return 0 # Replace this code with your own
 
         #######################################################################
