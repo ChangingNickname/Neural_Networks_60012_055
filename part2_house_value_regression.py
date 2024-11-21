@@ -115,7 +115,7 @@ class Regressor(nn.Module):
     def forward(self, input):
         return self.layers(input)
         
-    def fit(self, x, y):
+    def fit(self, x, y, checkpoints = [250,500,750,1000]):
         """
         Regressor training function
 
@@ -141,12 +141,16 @@ class Regressor(nn.Module):
         self.loss_function = nn.MSELoss()
 
         self.train()
+        loss_checkpoints = {}
         for ep in range(self.nb_epoch):
             preds = self(X)
             loss = self.loss_function(preds, Y)
             self.optimiser.zero_grad()
             loss.backward()
             self.optimiser.step()
+            if ep in checkpoints:
+                loss_checkpoints[ep] = loss.item()
+        return loss_checkpoints
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -265,6 +269,7 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     neuron_numbers_per_layer = [16,32,64]
     max_layers = 3
     epochs = [250, 500, 750, 1000] 
+    max_epochs = 1000
     dropouts = [0.0, 0.1, 0.2, 0.3]
     learning_rates = [0.01, 0.1]
 
@@ -272,28 +277,27 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     best_loss_error = float('inf')
 
     for layers in range(1, max_layers + 1):
-        combos_grid_search = product(neuron_numbers_per_layer, dropouts, epochs, learning_rates)
-        for neurons, dropout, epoch, learning_rate in combos_grid_search:
+        combos_grid_search = product(neuron_numbers_per_layer, dropouts, learning_rates)
+        for neurons, dropout, learning_rate in combos_grid_search:
             hidden_layers = [neurons] * layers
             
-            regressor = Regressor(x_train, epoch, learning_rate, hidden_layers, dropout)
-            regressor.fit(x_train, y_train)
+            regressor = Regressor(x_train, max_epochs, learning_rate, hidden_layers, dropout)
+            loss_checkpoints = regressor.fit(x_train, y_train, epochs)
 
-            loss_error_mse, _ = regressor.score(x_validate, y_validate)
+            for ep, loss_error_mse in loss_checkpoints.items():
+                print(f"Testing config: Layers={layers}, Neurons={neurons}, Epoch={ep}, "
+                      f"Dropout={dropout}, Learning Rate={learning_rate}, Validation Error={loss_error_mse}")
 
-            print(f"Testing config: Layers={layers}, Neurons={neurons}, Epochs={epoch}, "
-                  f"Dropout={dropout}, Learning Rate={learning_rate}, Validation Error={loss_error_mse}")
-
-            if loss_error_mse < best_loss_error:
-                best_loss_error = loss_error_mse
-                best_params = {
-                    "layers": layers,
-                    "neurons_per_layer": neurons,
-                    "epochs": epoch,
-                    "dropout": dropout,
-                    "learning_rate": learning_rate,
-                    "loss_error": loss_error_mse,
-                }
+                if loss_error_mse < best_loss_error:
+                    best_loss_error = loss_error_mse
+                    best_params = {
+                        "layers": layers,
+                        "neurons_per_layer": neurons,
+                        "epochs": ep,  # Best epoch from the checkpoints
+                        "dropout": dropout,
+                        "learning_rate": learning_rate,
+                        "loss_error": best_loss_error,
+                    }
     
     return best_params
 
