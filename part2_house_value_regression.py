@@ -271,9 +271,8 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     best_params = None
     best_loss_error = float('inf')
 
-    combos_grid_search = product(neuron_numbers_per_layer, dropouts, epochs, learning_rates)
-
     for layers in range(1, max_layers + 1):
+        combos_grid_search = product(neuron_numbers_per_layer, dropouts, epochs, learning_rates)
         for neurons, dropout, epoch, learning_rate in combos_grid_search:
             hidden_layers = [neurons] * layers
             
