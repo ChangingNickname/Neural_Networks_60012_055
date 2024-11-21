@@ -192,7 +192,7 @@ class Regressor(nn.Module):
         with torch.no_grad():
             preds = self(X).numpy()
             true_vals = Y.numpy()
-        # mse = mean_squared_error(Y.numpy(), preds)
+        mse = mean_squared_error(Y.numpy(), preds)
         mape = np.mean(np.abs((true_vals - preds) / true_vals)) * 100
         return mape
 
