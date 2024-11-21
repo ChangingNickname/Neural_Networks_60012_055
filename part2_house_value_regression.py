@@ -10,7 +10,7 @@ from sklearn.metrics import mean_squared_error
 
 class Regressor(nn.Module):
 
-    def __init__(self, x, nb_epoch = 1000, learning_rate=0.001, hidden_layers=[64,32]):
+    def __init__(self, x, nb_epoch = 1000, learning_rate=0.1, hidden_layers=[10, 10, 10, 10]):
         # You can add any input parameters you need
         # Remember to set them with a default value for LabTS tests
         """ 
@@ -96,13 +96,8 @@ class Regressor(nn.Module):
             y = y.values
 
         x = x.fillna(x.mean())
-        
+
         return x.values, y
-
-
-
-
-
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -196,8 +191,10 @@ class Regressor(nn.Module):
         self.eval()
         with torch.no_grad():
             preds = self(X).numpy()
+            true_vals = Y.numpy()
         mse = mean_squared_error(Y.numpy(), preds)
-        return mse
+        mape = np.mean(np.abs((true_vals - preds) / true_vals)) * 100
+        return mape
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -269,7 +266,7 @@ def example_main():
     # This example trains on the whole available dataset. 
     # You probably want to separate some held-out data 
     # to make sure the model isn't overfitting
-    regressor = Regressor(x_train, nb_epoch = 10)
+    regressor = Regressor(x_train, nb_epoch = 1000)
     regressor.fit(x_train, y_train)
     save_regressor(regressor)
 
