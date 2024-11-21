@@ -630,7 +630,7 @@ class Preprocessor(object):
         #######################################################################
         
         self._min = np.min(data, axis=0)
-        self._max = np.max(data, axis=0)
+        self._range = np.max(data, axis=0) - self._min
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -650,8 +650,7 @@ class Preprocessor(object):
         #                       ** START OF YOUR CODE **
         #######################################################################
         
-        # Can't categorical fields
-        return (data - self._min) / self._max
+        return (data - self._min) / self._range
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -671,8 +670,7 @@ class Preprocessor(object):
         #                       ** START OF YOUR CODE **
         #######################################################################
         
-        # Floating point errors means this isn't perfect
-        return (data * self._max) + self._min
+        return (data * self._range) + self._min
 
         #######################################################################
         #                       ** END OF YOUR CODE **
