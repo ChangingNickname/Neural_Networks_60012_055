@@ -6,11 +6,14 @@ import pandas as pd
 from sklearn.preprocessing import LabelBinarizer
 from sklearn.preprocessing import StandardScaler 
 from sklearn.metrics import mean_squared_error
+from sklearn.model_selection import train_test_split
+from itertools import product
 # TODO: CHECK THAT WE CAN USE STANDARDSCALER FROM SCIKITLEARN
 
 class Regressor(nn.Module):
 
-    def __init__(self, x, nb_epoch = 1000, learning_rate=0.1, hidden_layers=[10, 10, 10, 10]):
+    def __init__(self, x, nb_epoch = 1000, learning_rate=0.1, 
+        hidden_layers=[10, 10, 10, 10], dropout=0.0):
         # You can add any input parameters you need
         # Remember to set them with a default value for LabTS tests
         """ 
@@ -35,13 +38,18 @@ class Regressor(nn.Module):
         self.output_size = 1
         self.nb_epoch = nb_epoch 
         self.learning_rate = learning_rate
+        self.dropout = dropout
 
         layers = []
         input_dim = self.input_size
+        max_neurons = max(hidden_layers)
+        added_dropout = False
 
         for hidden_dim in hidden_layers:
             layers.append(nn.Linear(input_dim, hidden_dim))
             layers.append(nn.ReLU())
+            if dropout > 0.0 and (not added_dropout) and hidden_dim == max_neurons:
+                layers.append(nn.Dropout(dropout))
             input_dim = hidden_dim
 
         layers.append(nn.Linear(input_dim, self.output_size))
@@ -139,8 +147,6 @@ class Regressor(nn.Module):
             self.optimiser.zero_grad()
             loss.backward()
             self.optimiser.step()
-            if ep % 10 == 0:
-                print(f"Epoch {ep}, Loss: {loss.item()}")
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -194,7 +200,7 @@ class Regressor(nn.Module):
             true_vals = Y.numpy()
         mse = mean_squared_error(Y.numpy(), preds)
         mape = np.mean(np.abs((true_vals - preds) / true_vals)) * 100
-        return mape
+        return mse, mape
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -221,19 +227,30 @@ def load_regressor():
     print("\nLoaded model in part2_model.pickle\n")
     return trained_model
 
+def split_data(x,y, test_size=0.2, validation_size=0.2):
+    x_train_validate, x_test, y_train_validate, y_test = train_test_split(
+        x, y, test_size=test_size, random_state=42
+    )
 
+    relative_validation_size = validation_size / (1 - test_size)
 
-def perform_hyperparameter_search(): 
+    x_train, x_validate, y_train, y_validate = train_test_split(
+        x_train_validate, y_train_validate, test_size=relative_validation_size, random_state=42
+    )
+    return x_train, x_validate, x_test, y_train, y_validate, y_test
+
+def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate): 
     # Ensure to add whatever inputs you deem necessary to this function
     """
     Performs a hyper-parameter for fine-tuning the regressor implemented 
     in the Regressor class.
 
     Arguments:
-        Add whatever inputs you need.
+        data: panda dataframe containing features x and target column y
+        output_label: string containing the name of the target column
         
     Returns:
-        The function should return your optimised hyper-parameters. 
+        best hyper parameter dictionary
 
     """
 
@@ -241,7 +258,46 @@ def perform_hyperparameter_search():
     #                       ** START OF YOUR CODE **
     #######################################################################
 
-    return  # Return the chosen hyper parameters
+    # This problem is not particularly complex so reasonable limitations
+    # were chosen on the grid search for this mode.
+    # It is possible to mix neurons per layer like [64,32]
+    # but too computational intense to compute all those cases.
+    neuron_numbers_per_layer = [16,32,64]
+    max_layers = 3
+    epochs = [250, 500, 750, 1000] 
+    dropouts = [0.0, 0.1, 0.2, 0.3]
+    learning_rates = [0.01, 0.1]
+
+    best_params = None
+    best_loss_error = float('inf')
+
+    combos_grid_search = product(neuron_numbers_per_layer, dropouts, epochs, learning_rates)
+
+    for layers in range(1, max_layers + 1):
+        for neurons, dropout, epoch, learning_rate in combos_grid_search:
+            hidden_layers = [neurons] * layers
+            
+            regressor = Regressor(x_train, epoch, learning_rate, hidden_layers, dropout)
+            regressor.fit(x_train, y_train)
+
+            loss_error_mse, _ = regressor.score(x_validate, y_validate)
+
+            print(f"Testing config: Layers={layers}, Neurons={neurons}, Epochs={epoch}, "
+                  f"Dropout={dropout}, Learning Rate={learning_rate}, Validation Error={loss_error_mse}")
+
+            if loss_error_mse < best_loss_error:
+                best_loss_error = loss_error_mse
+                best_params = {
+                    "layers": layers,
+                    "neurons_per_layer": neurons,
+                    "epochs": epoch,
+                    "dropout": dropout,
+                    "learning_rate": learning_rate,
+                    "loss_error": loss_error_mse,
+                }
+    
+    return best_params
+
 
     #######################################################################
     #                       ** END OF YOUR CODE **
@@ -249,32 +305,56 @@ def perform_hyperparameter_search():
 
 
 
-def example_main():
+def example_main(hyper_param_search):
 
     output_label = "median_house_value"
 
     # Use pandas to read CSV data as it contains various object types
     # Feel free to use another CSV reader tool
     # But remember that LabTS tests take Pandas DataFrame as inputs
+    
+    # Uses 60/20/20 split for train/validate/test
+    # Once best hyper parameter are chosen, best model is retrained on
+    # train + validation, and then tested on the withheld overall test set
     data = pd.read_csv("housing.csv") 
+    x = data.loc[:, data.columns != output_label]
+    y = data.loc[:, [output_label]]
+    x_train, x_validate, x_test, y_train, y_validate, y_test = split_data(
+                                                                    x, y, 0.2, 0.2)
+
+    if hyper_param_search:
+        best_params = perform_hyperparameter_search(
+            x_train, y_train, x_validate, y_validate)
+        print(f"Optimal Hyperparameters: {best_params}")
+    else:
+        # Some defaults
+        best_params = {
+            "layers": 2,
+            "neurons_per_layer": 64,
+            "epochs": 1000,
+            "dropout": 0.2,
+            "learning_rate": 0.001,
+        }
 
     # Splitting input and output
-    x_train = data.loc[:, data.columns != output_label]
-    y_train = data.loc[:, [output_label]]
+    x_train_combined = pd.concat([x_train, x_validate])
+    y_train_combined = pd.concat([y_train, y_validate])
 
-    # Training
-    # This example trains on the whole available dataset. 
-    # You probably want to separate some held-out data 
-    # to make sure the model isn't overfitting
-    regressor = Regressor(x_train, nb_epoch = 1000)
-    regressor.fit(x_train, y_train)
+    regressor = Regressor(
+        x_train_combined,
+        nb_epoch=best_params["epochs"],
+        learning_rate=best_params["learning_rate"],
+        hidden_layers=[best_params["neurons_per_layer"]] * best_params["layers"],
+        dropout=best_params["dropout"],
+    )
+
+    regressor.fit(x_train_combined, y_train_combined)
     save_regressor(regressor)
 
-    # # Error
-    error = regressor.score(x_train, y_train)
-    print(f"\nRegressor error: {error}\n")
-
+    test_error_mse, test_error_mape = regressor.score(x_test, y_test)
+    print(f"\nTest Error (MSE): {test_error_mse}\n")
+    print(f"\nTest Error (MAPE): {test_error_mape}\n")
 
 if __name__ == "__main__":
-    example_main()
+    example_main(True)
 
