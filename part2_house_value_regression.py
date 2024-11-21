@@ -5,6 +5,7 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import LabelBinarizer
 from sklearn.preprocessing import StandardScaler 
+from sklearn.metrics import mean_squared_error
 # TODO: CHECK THAT WE CAN USE STANDARDSCALER FROM SCIKITLEARN
 
 class Regressor(nn.Module):
@@ -35,21 +36,17 @@ class Regressor(nn.Module):
         self.nb_epoch = nb_epoch 
         self.learning_rate = learning_rate
 
-        self.layers = []
+        layers = []
         input_dim = self.input_size
 
         for hidden_dim in hidden_layers:
-            layer = nn.Linear(input_dim, hidden_dim)
-            torch.nn.init.xavier_uniform_(layer.weight)
-            torch.nn.init.zeros_(layer.bias)
-            self.layers.append(layer)
-            self.layers.append(nn.ReLU())
+            layers.append(nn.Linear(input_dim, hidden_dim))
+            layers.append(nn.ReLU())
             input_dim = hidden_dim
 
-        self.layers.append(nn.Linear(input_dim, self.output_size))
-        self.layers.append(nn.ReLU())
+        layers.append(nn.Linear(input_dim, self.output_size))
 
-        #return
+        self.layers = nn.Sequential(*layers)
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -68,18 +65,25 @@ class Regressor(nn.Module):
             - {torch.tensor} or {numpy.ndarray} -- Preprocessed input array.
             - {torch.tensor} or {numpy.ndarray} -- Preprocessed target array.
         """
-        x = x.fillna(x.mean())  # Fill missing values
+        #x = x.fillna(x.mean())  # Fill missing values
 
         # Handle categorical data in 'ocean_proximity'
+        
         if 'ocean_proximity' in x.columns:
             if training:
-                self.lb = LabelBinarizer()  # Store the fitted LabelBinarizer
+                self.lb = LabelBinarizer()
                 ocean_proximity_encoded = self.lb.fit_transform(x['ocean_proximity'])
             else:
                 ocean_proximity_encoded = self.lb.transform(x['ocean_proximity'])
-            x = x.drop('ocean_proximity', axis=1)
-            ocean_proximity_df = pd.DataFrame(ocean_proximity_encoded, columns=self.lb.classes_)
+            
+            ocean_proximity_df = pd.DataFrame(
+                ocean_proximity_encoded, 
+                columns=self.lb.classes_ 
+            ).reset_index(drop=True)
+
+            x = x.drop('ocean_proximity', axis=1).reset_index(drop=True)
             x = pd.concat([x, ocean_proximity_df], axis=1)
+        
 
         numeric_columns = x.select_dtypes(include=[np.number]).columns
         if training:
@@ -91,6 +95,8 @@ class Regressor(nn.Module):
         if y is not None:
             y = y.values
 
+        x = x.fillna(x.mean())
+        
         return x.values, y
 
 
@@ -104,11 +110,7 @@ class Regressor(nn.Module):
     
     
     def forward(self, input):
-    
-        for layer in self.layers:
-            input = layer(input)
-        return input
-        
+        return self.layers(input)
         
     def fit(self, x, y):
         """
@@ -129,19 +131,21 @@ class Regressor(nn.Module):
         #######################################################################
 
         X, Y = self._preprocessor(x, y = y, training = True) # Do not forget
+        X = torch.tensor(X, dtype=torch.float32)
+        Y = torch.tensor(Y, dtype=torch.float32).view(-1, 1)
 
-        self.optimiser = torch.optim.Adam(self.params, self.learning_rate)
-        self.loss_function = nn.CrossEntropyLoss()
+        self.optimiser = torch.optim.Adam(self.parameters(), lr=self.learning_rate)
+        self.loss_function = nn.MSELoss()
+
         self.train()
         for ep in range(self.nb_epoch):
-            preds = self(x)
-            loss = self.loss_function(preds, y)
+            preds = self(X)
+            loss = self.loss_function(preds, Y)
             self.optimiser.zero_grad()
             loss.backward()
             self.optimiser.step()
-            
-
-        return self
+            if ep % 10 == 0:
+                print(f"Epoch {ep}, Loss: {loss.item()}")
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -162,7 +166,11 @@ class Regressor(nn.Module):
         """
 
         X, _ = self._preprocessor(x, training = False) # Do not forget
-        return self(x)
+        X = torch.tensor(X, dtype=torch.float32)
+        self.eval()
+        with torch.no_grad():
+            preds = self(X).numpy()
+        return preds
 
     def score(self, x, y):
         """
@@ -183,8 +191,13 @@ class Regressor(nn.Module):
         #######################################################################
 
         X, Y = self._preprocessor(x, y = y, training = False) # Do not forget
-        
-        return 0 # Replace this code with your own
+        X = torch.tensor(X, dtype=torch.float32)
+        Y = torch.tensor(Y, dtype=torch.float32).view(-1, 1)
+        self.eval()
+        with torch.no_grad():
+            preds = self(X).numpy()
+        mse = mean_squared_error(Y.numpy(), preds)
+        return mse
 
         #######################################################################
         #                       ** END OF YOUR CODE **
@@ -260,7 +273,7 @@ def example_main():
     regressor.fit(x_train, y_train)
     save_regressor(regressor)
 
-    # Error
+    # # Error
     error = regressor.score(x_train, y_train)
     print(f"\nRegressor error: {error}\n")
 
