@@ -335,19 +335,12 @@ def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename=
     plt.savefig(filename)
     plt.close()
 
-
-
-
-
 def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png"):
     results = {}
     for lr in np.arange(0.01, 0.11, 0.01):
         regressor = Regressor(x_train, nb_epoch=750, learning_rate=lr, hidden_layers=[64, 64, 64], dropout=0.0)
         loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
         results[lr] = loss_checkpoints
-
-    # Plotting (Zoomed)
-    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(10, 6))
     for lr, losses in results.items():
@@ -367,21 +360,12 @@ def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, fi
     plt.savefig(filename)
     plt.close()
 
-# Call the function and save the plot
-# experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
-
-
-
-
 def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png"):
     results = {}
     for dropout_rate in [0.0, 0.1, 0.2, 0.3]:
         regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=[64, 64, 64], dropout=dropout_rate)
         loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
         results[dropout_rate] = loss_checkpoints
-
-    # Plotting (Zoomed)
-    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(10, 6))
     for dropout, losses in results.items():
@@ -400,13 +384,6 @@ def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename
     # Save the plot instead of showing it
     plt.savefig(filename)
     plt.close()
-
-# Call the function and save the plot
-# experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
-
-
-
-
 
 def example_main(hyper_param_search):
 
