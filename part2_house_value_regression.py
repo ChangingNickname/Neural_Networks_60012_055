@@ -10,6 +10,7 @@ from sklearn.model_selection import train_test_split
 from itertools import product
 # TODO: CHECK THAT WE CAN USE STANDARDSCALER FROM SCIKITLEARN
 import matplotlib.pyplot as plt
+import argparse
 
 class Regressor(nn.Module):
 
@@ -385,7 +386,7 @@ def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename
     plt.savefig(filename)
     plt.close()
 
-def example_main(hyper_param_search):
+def example_main(hyper_param_search, plot_graph):
 
     output_label = "median_house_value"
 
@@ -401,10 +402,11 @@ def example_main(hyper_param_search):
     y = data.loc[:, [output_label]]
     x_train, x_validate, x_test, y_train, y_validate, y_test = split_data(
                                                                     x, y, 0.2, 0.2)
+    if plot_graph:
+        experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png")
+        experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
+        experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
     
-    experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png")
-    experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
-    experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
     
     if hyper_param_search:
         best_params = perform_hyperparameter_search(
@@ -440,5 +442,22 @@ def example_main(hyper_param_search):
     print(f"\nTest Error (MAPE): {test_error_mape}\n")
 
 if __name__ == "__main__":
-    example_main(True)
+     # Default values
+    plot_graph = False
+    hyperparameter_search = False
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--hps', action='store_true', help='Perform hyperparameter search if this flag is set.')
+    parser.add_argument('--plot', action='store_true', help='Plot graphs for hyperparameter tuning.')
+    args = parser.parse_args()
+    if args.plot:
+        print("Plotting graphs for hyperparameter tuning")
+        plot_graph = True
+
+    if args.hps:
+        print("Performing hyperparameter search")
+        hyperparameter_search = True
+    
+    
+    example_main(hyperparameter_search, plot_graph)
 
