@@ -7,11 +7,17 @@ Firstly, you will need to set up your own virtual environment to have the packag
 You will need to run the list of commands based on the machine you are using:
 
 #### Unix based machine
-```$ cd your_project_directory```
-```$ python3 -m venv venv```
-```$ source venv/bin/activate```
-```(venv) $ pip install --upgrade pip```
-```(venv) $ pip install -r requirements.txt```
+```
+$ cd your_project_directory
+
+$ python3 -m venv venv
+
+$ source venv/bin/activate
+
+(venv) $ pip install --upgrade pip
+
+(venv) $ pip install -r requirements.txt
+```
 Afterwards you will need to activate this environment to proceed. (No further details on activating the enironment since they vary)
 
 
@@ -24,7 +30,7 @@ You can run the script for part 1 by writing:
 
 For the part 2, you can set off 2 flags:
 You can run the script for part 1 by writing:
-```--hps`` : If you want for the script to perform hyperparameter search
-```--plot`` : If you want to plot graphs for hyperparameter tuning
+```--hps``` : If you want for the script to perform hyperparameter search
+```--plot``` : If you want to plot graphs for hyperparameter tuning
 Without setting up these flags, the default value for both of them will be False. You can run the script for part 2 by writing:
 ```python3 part2_house_value_regression {--hps} {--plot}.py```
