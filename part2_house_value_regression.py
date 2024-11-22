@@ -306,6 +306,95 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     #                       ** END OF YOUR CODE **
     #######################################################################
 
+#
+def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate):
+    results = {}
+    for layers in range(1, 6):
+        hidden_layers = [64] * layers
+        regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=hidden_layers, dropout=0.0)
+        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
+        results[layers] = loss_checkpoints
+
+    # Plotting (Zoomed)
+    import matplotlib.pyplot as plt
+
+    plt.figure(figsize=(10, 6))
+    for layers, losses in results.items():
+        # Get only the available epochs >= 700
+        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
+        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+
+        plt.plot(epochs_zoomed, losses_zoomed, label=f"{layers} Layers")
+
+    plt.xlabel('Epochs (700 to 1000)')
+    plt.ylabel('Validation Loss (MSE)')
+    plt.title('Zoomed Validation Loss Over Epochs for Different Number of Layers')
+    plt.legend(title="Number of Layers")
+    plt.grid()
+    plt.show()
+
+# Call the function
+# experiment_layers_zoomed(x_train, y_train, x_validate, y_validate)
+
+
+
+def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate):
+    results = {}
+    for lr in np.arange(0.01, 0.11, 0.01):
+        regressor = Regressor(x_train, nb_epoch=750, learning_rate=lr, hidden_layers=[64, 64, 64], dropout=0.0)
+        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
+        results[lr] = loss_checkpoints
+
+    # Plotting (Zoomed)
+    import matplotlib.pyplot as plt
+
+    plt.figure(figsize=(10, 6))
+    for lr, losses in results.items():
+        # Get only the available epochs >= 700
+        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
+        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+
+        plt.plot(epochs_zoomed, losses_zoomed, label=f"Learning Rate = {lr}")
+
+    plt.xlabel('Epochs (700 to 1000)')
+    plt.ylabel('Validation Loss (MSE)')
+    plt.title('Zoomed Validation Loss Over Epochs for Different Learning Rates')
+    plt.legend(title="Learning Rate")
+    plt.grid()
+    plt.show()
+
+# Call the function
+# experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate)
+
+def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate):
+    results = {}
+    for dropout_rate in [0.0, 0.1, 0.2, 0.3]:
+        regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=[64, 64, 64], dropout=dropout_rate)
+        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
+        results[dropout_rate] = loss_checkpoints
+
+    # Plotting (Zoomed)
+    import matplotlib.pyplot as plt
+
+    plt.figure(figsize=(10, 6))
+    for dropout, losses in results.items():
+        # Get only the available epochs >= 700
+        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
+        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+
+        plt.plot(epochs_zoomed, losses_zoomed, label=f"Dropout = {dropout}")
+
+    plt.xlabel('Epochs (700 to 1000)')
+    plt.ylabel('Validation Loss (MSE)')
+    plt.title('Zoomed Validation Loss Over Epochs for Different Dropout Rates')
+    plt.legend(title="Dropout Rate")
+    plt.grid()
+    plt.show()
+
+# Call the function
+# experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate)
+
+
 
 
 def example_main(hyper_param_search):
@@ -324,6 +413,8 @@ def example_main(hyper_param_search):
     y = data.loc[:, [output_label]]
     x_train, x_validate, x_test, y_train, y_validate, y_test = split_data(
                                                                     x, y, 0.2, 0.2)
+    
+    experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate)
 
     if hyper_param_search:
         best_params = perform_hyperparameter_search(
