@@ -1,6 +1,6 @@
 **/__pycache__
 **/*.pyc
 venv
-layers_zoomed.png
-learning_rate_zoomed.png
-dropout_zoomed.png
+extended_layers_log.png
+learning_rate_variation_log.png
+dropout_variation_log.png

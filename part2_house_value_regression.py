@@ -308,83 +308,102 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     #                       ** END OF YOUR CODE **
     #######################################################################
 
-#
-def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png"):
-    results = {}
-    for layers in range(1, 6):
-        hidden_layers = [64] * layers
-        regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=hidden_layers, dropout=0.0)
-        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
-        results[layers] = loss_checkpoints
-
+#######################################################################
+#                       ** PLOTTING GRAPHS **
+#######################################################################
+def plot_extended_layers_log(extended_results, filename="extended_layers_log.png"):
+    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(10, 6))
-    for layers, losses in results.items():
-        # Get only the available epochs >= 700
-        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
-        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+    for key, losses in extended_results.items():
+        if "_layers" in key:
+            epochs = list(losses.keys())
+            loss_values = list(losses.values())
+            plt.plot(epochs, loss_values, label=key.replace("_layers", " Layers"))
 
-        plt.plot(epochs_zoomed, losses_zoomed, label=f"{layers} Layers")
-
-    plt.xlabel('Epochs (700 to 1000)')
+    plt.xlabel('Epochs')
     plt.ylabel('Validation Loss (MSE)')
-    plt.title('Zoomed Validation Loss Over Epochs for Different Number of Layers')
-    plt.legend(title="Number of Layers")
+    plt.yscale('log')  # Apply logarithmic scale to the y-axis
+    plt.title('Validation Loss Over Epochs for Extended Number of Layers (Log Scale)')
+    plt.legend(title="Layers")
     plt.grid()
-    
-    # Save the plot instead of showing it
     plt.savefig(filename)
     plt.close()
 
-def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png"):
+
+def plot_learning_rate_variation_log(x_train, y_train, x_validate, y_validate, learning_rates, best_params, filename="learning_rate_variation_log.png"):
+    import matplotlib.pyplot as plt
+
     results = {}
-    for lr in np.arange(0.01, 0.11, 0.01):
-        regressor = Regressor(x_train, nb_epoch=750, learning_rate=lr, hidden_layers=[64, 64, 64], dropout=0.0)
+    for lr in learning_rates:
+        regressor = Regressor(x_train, nb_epoch=best_params["epochs"], learning_rate=lr, hidden_layers=[best_params["neurons_per_layer"]] * best_params["layers"], dropout=best_params["dropout"])
         loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
         results[lr] = loss_checkpoints
 
     plt.figure(figsize=(10, 6))
     for lr, losses in results.items():
-        # Get only the available epochs >= 700
-        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
-        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+        epochs = list(losses.keys())
+        loss_values = list(losses.values())
+        plt.plot(epochs, loss_values, label=f"Learning Rate = {lr}")
 
-        plt.plot(epochs_zoomed, losses_zoomed, label=f"Learning Rate = {lr}")
-
-    plt.xlabel('Epochs (700 to 1000)')
+    plt.xlabel('Epochs')
     plt.ylabel('Validation Loss (MSE)')
-    plt.title('Zoomed Validation Loss Over Epochs for Different Learning Rates')
+    plt.yscale('log')  # Apply logarithmic scale to the y-axis
+    plt.title('Validation Loss Over Epochs for Different Learning Rates (Log Scale)')
     plt.legend(title="Learning Rate")
     plt.grid()
-    
-    # Save the plot instead of showing it
     plt.savefig(filename)
     plt.close()
 
-def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png"):
+def plot_dropout_variation_log(x_train, y_train, x_validate, y_validate, dropout_rates, best_params, filename="dropout_variation_log.png"):
+    import matplotlib.pyplot as plt
+
     results = {}
-    for dropout_rate in [0.0, 0.1, 0.2, 0.3]:
-        regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=[64, 64, 64], dropout=dropout_rate)
+    for dropout in dropout_rates:
+        regressor = Regressor(x_train, nb_epoch=best_params["epochs"], learning_rate=best_params["learning_rate"], hidden_layers=[best_params["neurons_per_layer"]] * best_params["layers"], dropout=dropout)
         loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
-        results[dropout_rate] = loss_checkpoints
+        results[dropout] = loss_checkpoints
 
     plt.figure(figsize=(10, 6))
     for dropout, losses in results.items():
-        # Get only the available epochs >= 700
-        epochs_zoomed = [ep for ep in losses.keys() if ep >= 700]
-        losses_zoomed = [losses[ep] for ep in epochs_zoomed]
+        epochs = list(losses.keys())
+        loss_values = list(losses.values())
+        plt.plot(epochs, loss_values, label=f"Dropout = {dropout}")
 
-        plt.plot(epochs_zoomed, losses_zoomed, label=f"Dropout = {dropout}")
-
-    plt.xlabel('Epochs (700 to 1000)')
+    plt.xlabel('Epochs')
     plt.ylabel('Validation Loss (MSE)')
-    plt.title('Zoomed Validation Loss Over Epochs for Different Dropout Rates')
+    plt.yscale('log')  # Apply logarithmic scale to the y-axis
+    plt.title('Validation Loss Over Epochs for Different Dropout Rates (Log Scale)')
     plt.legend(title="Dropout Rate")
     plt.grid()
-    
-    # Save the plot instead of showing it
     plt.savefig(filename)
     plt.close()
+
+def extended_search_layers_epochs(x_train, y_train, x_validate, y_validate, best_params):
+    # Extract the best hyperparameters from the initial grid search
+    best_layers = best_params["layers"]
+    best_neurons = best_params["neurons_per_layer"]
+    best_dropout = best_params["dropout"]
+    best_learning_rate = best_params["learning_rate"]
+
+    # Extended search with increased number of layers and epochs
+    results = {}
+    
+    # Test higher number of layers (e.g., best_layers to best_layers + 2)
+    for layers in range(best_layers, best_layers + 3):
+        hidden_layers = [best_neurons] * layers
+        regressor = Regressor(x_train, nb_epoch=1000, learning_rate=best_learning_rate, hidden_layers=hidden_layers, dropout=best_dropout)
+        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
+        results[f"{layers}_layers"] = loss_checkpoints
+    
+    # Test higher number of epochs (e.g., 1000 and 1500 epochs)
+    for max_epochs in [1000, 1500]:
+        regressor = Regressor(x_train, nb_epoch=max_epochs, learning_rate=best_learning_rate, hidden_layers=[best_neurons] * best_layers, dropout=best_dropout)
+        loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, max_epochs + 1)))
+        results[f"{max_epochs}_epochs"] = loss_checkpoints
+
+    return results
+
 
 def example_main(hyper_param_search, plot_graph):
 
@@ -402,10 +421,6 @@ def example_main(hyper_param_search, plot_graph):
     y = data.loc[:, [output_label]]
     x_train, x_validate, x_test, y_train, y_validate, y_test = split_data(
                                                                     x, y, 0.2, 0.2)
-    if plot_graph:
-        experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png")
-        experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
-        experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
     
     
     if hyper_param_search:
@@ -415,12 +430,18 @@ def example_main(hyper_param_search, plot_graph):
     else:
         # Some defaults
         best_params = {
-            "layers": 2,
+            "layers": 3,
             "neurons_per_layer": 64,
-            "epochs": 1000,
-            "dropout": 0.2,
-            "learning_rate": 0.001,
+            "epochs": 750,
+            "dropout": 0.0,
+            "learning_rate": 0.01,
         }
+
+    if plot_graph:
+        extended_results = extended_search_layers_epochs(x_train, y_train, x_validate, y_validate, best_params)
+        plot_extended_layers_log(extended_results, filename="extended_layers_log.png")
+        plot_learning_rate_variation_log(x_train, y_train, x_validate, y_validate, [0.01, 0.1], best_params, filename="learning_rate_variation_log.png")
+        plot_dropout_variation_log(x_train, y_train, x_validate, y_validate, [0.0, 0.1, 0.2, 0.3], best_params, filename="dropout_variation_log.png")
 
     # Splitting input and output
     x_train_combined = pd.concat([x_train, x_validate])
