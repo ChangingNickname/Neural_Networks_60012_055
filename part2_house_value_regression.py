@@ -432,9 +432,9 @@ def example_main(hyper_param_search, plot_graph):
         best_params = {
             "layers": 3,
             "neurons_per_layer": 64,
-            "epochs": 750,
+            "epochs": 1000,
             "dropout": 0.0,
-            "learning_rate": 0.01,
+            "learning_rate": 0.1,
         }
 
     if plot_graph:
