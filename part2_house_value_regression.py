@@ -9,6 +9,7 @@ from sklearn.metrics import mean_squared_error
 from sklearn.model_selection import train_test_split
 from itertools import product
 # TODO: CHECK THAT WE CAN USE STANDARDSCALER FROM SCIKITLEARN
+import matplotlib.pyplot as plt
 
 class Regressor(nn.Module):
 
@@ -307,7 +308,7 @@ def perform_hyperparameter_search(x_train, y_train, x_validate, y_validate):
     #######################################################################
 
 #
-def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate):
+def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png"):
     results = {}
     for layers in range(1, 6):
         hidden_layers = [64] * layers
@@ -315,8 +316,6 @@ def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate):
         loss_checkpoints = regressor.fit(x_train, y_train, checkpoints=list(range(1, 1001)))
         results[layers] = loss_checkpoints
 
-    # Plotting (Zoomed)
-    import matplotlib.pyplot as plt
 
     plt.figure(figsize=(10, 6))
     for layers, losses in results.items():
@@ -331,14 +330,16 @@ def experiment_layers_zoomed(x_train, y_train, x_validate, y_validate):
     plt.title('Zoomed Validation Loss Over Epochs for Different Number of Layers')
     plt.legend(title="Number of Layers")
     plt.grid()
-    plt.show()
+    
+    # Save the plot instead of showing it
+    plt.savefig(filename)
+    plt.close()
 
-# Call the function
-# experiment_layers_zoomed(x_train, y_train, x_validate, y_validate)
 
 
 
-def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate):
+
+def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png"):
     results = {}
     for lr in np.arange(0.01, 0.11, 0.01):
         regressor = Regressor(x_train, nb_epoch=750, learning_rate=lr, hidden_layers=[64, 64, 64], dropout=0.0)
@@ -361,12 +362,18 @@ def experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate):
     plt.title('Zoomed Validation Loss Over Epochs for Different Learning Rates')
     plt.legend(title="Learning Rate")
     plt.grid()
-    plt.show()
+    
+    # Save the plot instead of showing it
+    plt.savefig(filename)
+    plt.close()
 
-# Call the function
-# experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate)
+# Call the function and save the plot
+# experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
 
-def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate):
+
+
+
+def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png"):
     results = {}
     for dropout_rate in [0.0, 0.1, 0.2, 0.3]:
         regressor = Regressor(x_train, nb_epoch=750, learning_rate=0.01, hidden_layers=[64, 64, 64], dropout=dropout_rate)
@@ -389,10 +396,14 @@ def experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate):
     plt.title('Zoomed Validation Loss Over Epochs for Different Dropout Rates')
     plt.legend(title="Dropout Rate")
     plt.grid()
-    plt.show()
+    
+    # Save the plot instead of showing it
+    plt.savefig(filename)
+    plt.close()
 
-# Call the function
-# experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate)
+# Call the function and save the plot
+# experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
+
 
 
 
@@ -414,8 +425,10 @@ def example_main(hyper_param_search):
     x_train, x_validate, x_test, y_train, y_validate, y_test = split_data(
                                                                     x, y, 0.2, 0.2)
     
-    experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate)
-
+    experiment_layers_zoomed(x_train, y_train, x_validate, y_validate, filename="layers_zoomed.png")
+    experiment_learning_rate_zoomed(x_train, y_train, x_validate, y_validate, filename="learning_rate_zoomed.png")
+    experiment_dropout_zoomed(x_train, y_train, x_validate, y_validate, filename="dropout_zoomed.png")
+    
     if hyper_param_search:
         best_params = perform_hyperparameter_search(
             x_train, y_train, x_validate, y_validate)
